@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>FITMATCH — Dress Better. Match Smarter.</title>
+<meta name="claude:search" content="FITMATCH is an outfit styling guide for men, women and hijab styles. Pick a top color to get bottom, shoe and accessory matches scored by color theory, build a full outfit with a compatibility score, browse outfit inspiration by style and color, and read a beginner style guide. Looks like a minimalist cream and black fashion site.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--ink:#141414;--cream:#FAF6EE;--sand:#EFE6D6}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+body{background:var(--cream);color:var(--ink);font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
+h1,h2,h3,.serif{font-family:Georgia,'Times New Roman',serif;letter-spacing:-.01em}
+.btn{display:inline-block;padding:.75rem 1.4rem;border-radius:999px;font-weight:600;font-size:.9rem;transition:.2s;cursor:pointer}
+.btn-dark{background:var(--ink);color:#fff}.btn-dark:hover{background:#333}
+.btn-line{border:1.5px solid var(--ink)}.btn-line:hover{background:var(--ink);color:#fff}
+.chip{padding:.55rem 1rem;border-radius:999px;border:1px solid #cfc5b2;font-size:.82rem;cursor:pointer;background:#fff}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{background:#fff;border:1px solid #e7dfd0;border-radius:1.1rem}
+:focus-visible{outline:2px solid #B3262E;outline-offset:2px}
+summary{cursor:pointer}
+body{overflow-x:clip}img,svg{max-width:100%}
+.ph{aspect-ratio:4/5;background:var(--sand);display:flex;align-items:center;justify-content:center;overflow:hidden}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const{useState,useEffect,useMemo}=React;const html=htm.bind(React.createElement);
+
+/* ========== DATA ========== */
+function hsl(hex){const r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h=(h*60+360)%360}return{h,l:(mx+mn)*50}}
+const CL=[['red','Red','#B3262E'],['black','Black','#141414'],['white','White','#FFFFFF'],['navy','Navy','#1F2A44'],['olive','Olive','#6B7040'],['beige','Beige','#D8C3A5'],['cream','Cream','#F3EAD3'],['brown','Brown','#6F4E37'],['grey','Grey','#8A8D91'],['blue','Blue','#3B6EA8'],['burgundy','Burgundy','#6D1F2F'],['silver','Silver','#C0C0C0'],['gold','Gold','#C9A227'],['charcoal','Charcoal','#3A3D42'],['tan','Tan','#B08B5B'],['sky','Sky Blue','#A9C7E8'],['mustard','Mustard','#D4A02A'],['pink','Dusty Pink','#D9A5A8'],['sage','Sage','#9CAF88'],['lilac','Lilac','#B9A6CF'],['mocha','Mocha','#8B6F5E']].map(([id,name,hex])=>({id,name,hex,...hsl(hex)}));
+const CM=Object.fromEntries(CL.map(c=>[c.id,c]));const MAIN=CL.filter(c=>!['silver','gold'].includes(c.id)).map(c=>c.id);
+const N=new Set(['black','white','cream','beige','grey','navy','brown','silver','gold','charcoal','tan','mocha']);
+const CATS=['tops','bottoms','shoes','acc','hijab'];const CATN={tops:'Tops',bottoms:'Bottoms',shoes:'Shoes',acc:'Accessories',hijab:'Hijab'};
+const SL={casual:'Casual',smart:'Smart Casual',formal:'Formal',street:'Streetwear',minimal:'Minimalist',oldmoney:'Old Money',korean:'Korean Style',elegant:'Elegant'};
+const RAW=`tops|White T-shirt|white|casual,minimal,street
+tops|Black T-shirt|black|casual,street,minimal
+tops|Red T-shirt|red|casual,street
+tops|Navy Polo|navy|smart,casual,oldmoney
+tops|Cream Shirt|cream|smart,formal,oldmoney,minimal
+tops|Blue Oxford Shirt|blue|smart,formal,casual
+tops|Olive Overshirt|olive|casual,street,korean,smart
+tops|Grey Hoodie|grey|street,casual,korean
+tops|Burgundy Sweater|burgundy|smart,oldmoney,korean
+tops|Beige Knit Sweater|beige|minimal,oldmoney,korean
+bottoms|Black Trousers|black|formal,smart,minimal
+bottoms|Navy Chinos|navy|smart,casual,oldmoney
+bottoms|Beige Chinos|beige|smart,casual,oldmoney,minimal
+bottoms|Grey Trousers|grey|formal,smart,korean
+bottoms|Blue Jeans|blue|casual,street,korean
+bottoms|Black Jeans|black|casual,street,korean
+bottoms|Olive Cargo Pants|olive|street,casual
+bottoms|Cream Trousers|cream|minimal,oldmoney,korean
+bottoms|Beige Shorts|beige|casual,minimal
+shoes|White Sneakers|white|casual,street,minimal,korean,smart
+shoes|Black Sneakers|black|street,casual,korean
+shoes|Brown Loafers|brown|smart,oldmoney,formal
+shoes|Black Formal Shoes|black|formal,smart
+shoes|Brown Boots|brown|casual,oldmoney,street
+shoes|Grey Sneakers|grey|casual,korean,street,minimal
+acc|Silver Watch|silver|formal,smart,casual,minimal,oldmoney,korean
+acc|Gold Watch|gold|oldmoney,formal,smart
+acc|Black Leather Belt|black|formal,smart,casual,minimal
+acc|Brown Leather Belt|brown|smart,casual,oldmoney
+acc|Black Sunglasses|black|street,casual,korean,minimal
+acc|Brown Leather Bag|brown|smart,oldmoney,casual
+tops|Sky Blue Shirt|sky|smart,formal,casual
+tops|Charcoal Sweater|charcoal|smart,korean,minimal,oldmoney
+tops|Mustard Knit Polo|mustard|casual,smart,korean
+bottoms|Charcoal Trousers|charcoal|formal,smart,minimal,korean
+bottoms|Tan Chinos|tan|smart,casual,oldmoney
+shoes|Tan Loafers|tan|smart,oldmoney,formal
+shoes|Navy Sneakers|navy|casual,korean,smart
+acc|Tan Leather Belt|tan|smart,casual,oldmoney
+acc|Navy Backpack|navy|casual,street,korean`;
+const UNI=new Set(['White T-shirt','Black T-shirt','Grey Hoodie','Cream Shirt','Blue Oxford Shirt','Beige Knit Sweater','Charcoal Sweater','Burgundy Sweater','Black Trousers','Cream Trousers','Beige Chinos','Blue Jeans','Black Jeans','Olive Cargo Pants','White Sneakers','Black Sneakers','Grey Sneakers','Navy Sneakers','Silver Watch','Gold Watch','Black Sunglasses','Black Leather Belt','Brown Leather Belt','Brown Leather Bag','Navy Backpack']);
+const MAT=Object.fromEntries(`White T-shirt:Katun jersey,Black T-shirt:Katun jersey,Red T-shirt:Katun jersey,Navy Polo:Katun piqué,Cream Shirt:Katun poplin,Blue Oxford Shirt:Katun oxford,Olive Overshirt:Katun twill,Grey Hoodie:Fleece katun,Burgundy Sweater:Wol rajut,Beige Knit Sweater:Rajut katun,Sky Blue Shirt:Katun poplin,Charcoal Sweater:Wol rajut,Mustard Knit Polo:Rajut katun,White Blouse:Katun poplin,Dusty Pink Blouse:Satin,Sage Knit Top:Rajut halus,Lilac Cardigan:Rajut halus,Mocha Long Cardigan:Wol rajut,Navy Blazer:Wol blend,Black Trousers:Wol blend,Navy Chinos:Katun twill,Beige Chinos:Katun twill,Grey Trousers:Wol blend,Blue Jeans:Denim,Black Jeans:Denim,Olive Cargo Pants:Katun ripstop,Cream Trousers:Linen blend,Beige Shorts:Katun twill,Charcoal Trousers:Wol blend,Tan Chinos:Katun twill,Black Wide-leg Pants:Crepe,Beige Midi Skirt:Crepe plisket,Navy Long Skirt:Crepe,Cream Culottes:Linen blend,Grey Palazzo:Crepe`.split(',').map(x=>x.split(':')));
+const ELEG=new Set(['Cream Shirt','Burgundy Sweater','Black Trousers','Grey Trousers','Charcoal Trousers','Charcoal Sweater','Navy Polo','Cream Trousers','Black Formal Shoes','Brown Loafers','Gold Watch','Silver Watch','Navy Blazer','White Blouse','Dusty Pink Blouse','Mocha Long Cardigan','Black Wide-leg Pants','Navy Long Skirt','Beige Midi Skirt','Cream Culottes','Black Loafers','Beige Flats','Black Tote Bag','Burgundy Handbag','Cream Shoulder Bag']);
+const EP=[['Ivory & Noir',['cream','black','silver'],'Krem lembut dengan hitam: klasik, bersih, selalu pantas untuk acara formal.'],['Navy & Sand',['navy','beige','brown'],'Navy yang dalam dengan beige hangat dan cokelat: elegan ala old money.'],['Burgundy & Stone',['burgundy','grey','black'],'Satu warna kaya (burgundy) ditenangkan abu-abu dan hitam.'],['Mocha Monochrome',['mocha','cream','beige'],'Gradasi cokelat susu: lembut, hangat, dan terlihat mahal.'],['Charcoal & Sky',['charcoal','sky','white'],'Biru muda yang kalem di atas charcoal: segar tapi tetap serius.'],['Olive & Cream',['olive','cream','tan'],'Earth tone berkelas: olive redup, krem, dan tan.'],['Midnight Gold',['navy','cream','gold'],'Navy dan krem dengan sentuhan emas: mewah tanpa berlebihan.']];
+const HS='casual,smart,formal,minimal,korean,oldmoney,elegant';
+const RAWF=`tops|White Blouse|white|smart,formal,minimal,oldmoney
+tops|Dusty Pink Blouse|pink|smart,casual,korean
+tops|Sage Knit Top|sage|casual,minimal,korean
+tops|Lilac Cardigan|lilac|casual,korean,minimal
+tops|Mocha Long Cardigan|mocha|minimal,oldmoney,smart
+tops|Navy Blazer|navy|formal,smart,oldmoney
+bottoms|Black Wide-leg Pants|black|smart,formal,minimal
+bottoms|Beige Midi Skirt|beige|smart,casual,korean,oldmoney
+bottoms|Navy Long Skirt|navy|smart,formal,oldmoney
+bottoms|Cream Culottes|cream|minimal,casual,korean
+bottoms|Grey Palazzo|grey|smart,casual,minimal
+shoes|Beige Flats|beige|smart,casual,minimal,oldmoney
+shoes|Black Loafers|black|smart,formal,oldmoney
+shoes|Tan Sandals|tan|casual,smart
+acc|Black Tote Bag|black|smart,formal,minimal
+acc|Beige Tote Bag|beige|casual,minimal,korean,oldmoney
+acc|Brown Crossbody Bag|brown|casual,smart,oldmoney
+acc|Cream Shoulder Bag|cream|smart,minimal,korean
+acc|Burgundy Handbag|burgundy|smart,formal,oldmoney
+acc|Black Crossbody Bag|black|street,casual,korean
+hijab|Black Pashmina Hijab|black|${HS}
+hijab|Cream Voal Hijab|cream|${HS}
+hijab|White Hijab|white|${HS}
+hijab|Dusty Pink Hijab|pink|${HS}
+hijab|Navy Hijab|navy|${HS}
+hijab|Sage Hijab|sage|${HS}
+hijab|Mocha Hijab|mocha|${HS}
+hijab|Burgundy Hijab|burgundy|${HS}
+hijab|Grey Hijab|grey|${HS}
+hijab|Lilac Hijab|lilac|${HS}`;
+const ITEMS=[...RAW.split('\n').map(r=>r.split('|').concat('')),...RAWF.split('\n').map(r=>r.split('|').concat('f'))].map(([cat,name,color,s,g],i)=>({id:i,cat,name,color,styles:s.split(',').concat(ELEG.has(name)?['elegant']:[]),mat:MAT[name]||'',g:g||(UNI.has(name)?'u':'m')}));
+const byName=n=>ITEMS.find(i=>i.name===n);
+const OUTFITS=[
+['Weekend Easy','casual',['Red T-shirt','Black Jeans','White Sneakers','Silver Watch'],'Atasan merah jadi pusat perhatian, sisanya netral agar tetap rapi.'],
+['Clean Office','smart',['Blue Oxford Shirt','Navy Chinos','Brown Loafers','Brown Leather Belt'],'Biru dan navy selaras (analogous); cokelat memberi hangat tanpa berlebihan.'],
+['Boardroom','formal',['Cream Shirt','Black Trousers','Black Formal Shoes','Black Leather Belt'],'Kontras krem-hitam tegas dan profesional. Sepatu dan ikat pinggang senada.'],
+['City Runner','street',['Grey Hoodie','Olive Cargo Pants','Black Sneakers','Black Sunglasses'],'Grey dan olive netral-earthy, hitam mengunci tampilan agar tetap tajam.'],
+['Quiet Neutrals','minimal',['Beige Knit Sweater','Cream Trousers','White Sneakers','Silver Watch'],'Gradasi warna terang satu keluarga: tenang, bersih, mahal.'],
+['Heritage','oldmoney',['Navy Polo','Beige Chinos','Brown Loafers','Gold Watch'],'Navy + beige + cokelat adalah formula klasik gaya old money.'],
+['Seoul Layers','korean',['Burgundy Sweater','Grey Trousers','Grey Sneakers','Black Sunglasses'],'Burgundy sebagai satu-satunya warna kuat, ditenangkan abu-abu.'],
+['Sunday Brunch','smart',['Olive Overshirt','Beige Chinos','White Sneakers','Brown Leather Belt'],'Palet earth tone yang hangat dan santai, cocok untuk nongkrong.'],
+['Charcoal Sunday','smart',['Sky Blue Shirt','Charcoal Trousers','Black Formal Shoes','Silver Watch'],'Biru muda yang lembut di atas charcoal: bersih dan terlihat rapi tanpa kaku.'],
+['Tan Afternoon','oldmoney',['Cream Shirt','Tan Chinos','Tan Loafers','Tan Leather Belt'],'Krem dan tan satu keluarga hangat. Sepatu dan ikat pinggang senada.'],
+['Night Out','street',['Black T-shirt','Blue Jeans','Black Sneakers','Silver Watch'],'Hitam dan denim adalah dasar yang aman, jam perak menambah kilau.'],
+['Campus Fit','korean',['Charcoal Sweater','Cream Trousers','Navy Sneakers','Brown Leather Bag'],'Atasan gelap, bawahan terang: kontras halus yang gampang dipakai harian.'],
+['Brunch Date','smart',['Dusty Pink Blouse','Beige Midi Skirt','Beige Flats','Cream Shoulder Bag'],'Pink lembut dengan beige: manis tapi tetap rapi. Tas krem menyatu dengan bawahan.','f'],
+['Power Meeting','formal',['White Blouse','Black Wide-leg Pants','Black Loafers','Black Tote Bag'],'Putih dan hitam: kontras tegas yang profesional. Sepatu dan tas senada.','f'],
+['Casual Girl','casual',['White T-shirt','Blue Jeans','White Sneakers','Brown Crossbody Bag'],'Putih dan denim adalah dasar yang aman, tas cokelat memberi hangat.','f'],
+['Seoul Soft','korean',['Lilac Cardigan','Cream Culottes','White Sneakers','Beige Tote Bag'],'Satu warna pastel saja, sisanya krem dan putih agar tampil lembut.','f'],
+['Quiet Luxury','oldmoney',['Mocha Long Cardigan','Cream Trousers','Beige Flats','Brown Leather Bag'],'Gradasi mocha, krem, dan beige: tenang dan terkesan mahal.','f'],
+['Street Muse','street',['Grey Hoodie','Black Jeans','Black Sneakers','Black Crossbody Bag'],'Abu-abu dan hitam yang santai. Tas hitam mengunci tampilan.','f'],
+['Soft Neutrals','minimal',['White Blouse','Beige Midi Skirt','Beige Flats','Beige Tote Bag','Cream Voal Hijab'],'Hijab krem selaras dengan rok dan tas beige. Rapi dan lembut.','h'],
+['Office Hijabi','smart',['Navy Blazer','Grey Palazzo','Black Loafers','Black Tote Bag','Navy Hijab'],'Hijab navy senada dengan blazer, bawahan abu-abu menetralkan.','h'],
+['Pastel Weekend','casual',['Sage Knit Top','Cream Culottes','White Sneakers','Beige Tote Bag','Cream Voal Hijab'],'Sage jadi satu-satunya warna. Hijab krem menjaga wajah tetap cerah.','h'],
+['Dusty Rose Day','korean',['Dusty Pink Blouse','Beige Midi Skirt','Beige Flats','Cream Shoulder Bag','Mocha Hijab'],'Hijab mocha menetralkan blouse pink dan nyambung ke warna rok.','h'],
+['Evening Event','formal',['White Blouse','Navy Long Skirt','Black Loafers','Burgundy Handbag','Burgundy Hijab'],'Hijab dan tas burgundy sebagai aksen, atasan putih dan rok navy sebagai dasar.','h'],
+['Campus Hijabi','casual',['Lilac Cardigan','Blue Jeans','White Sneakers','Navy Backpack','White Hijab'],'Hijab putih meredam cardigan lilac, ransel navy menyatu dengan jeans.','h'],
+['Evening Tailored','elegant',['Cream Shirt','Charcoal Trousers','Black Formal Shoes','Silver Watch'],'Krem, charcoal, dan hitam: tiga warna redup yang berkelas tanpa aksen mencolok.'],
+['Autumn Classic','elegant',['Burgundy Sweater','Grey Trousers','Brown Loafers','Gold Watch'],'Burgundy sebagai satu-satunya warna kaya, ditenangkan abu-abu dan cokelat.'],
+['Ivory & Noir','elegant',['White Blouse','Black Wide-leg Pants','Beige Flats','Cream Shoulder Bag'],'Putih dan hitam yang tegas, dilembutkan flats beige dan tas krem.','f'],
+['Mocha Evening','elegant',['Mocha Long Cardigan','Cream Culottes','Beige Flats','Burgundy Handbag'],'Gradasi mocha dan krem, dengan tas burgundy sebagai satu-satunya aksen.','f'],
+['Champagne Tone','elegant',['White Blouse','Beige Midi Skirt','Beige Flats','Cream Shoulder Bag','Mocha Hijab'],'Putih, beige, dan krem dengan hijab mocha: lembut, hangat, dan mewah.','h'],
+['Midnight Elegant','elegant',['Mocha Long Cardigan','Navy Long Skirt','Black Loafers','Black Tote Bag','Cream Voal Hijab'],'Rok navy yang dalam, atasan mocha, dan hijab krem untuk mencerahkan wajah.','h']
+].map(([name,style,it,text,g='m'],i)=>({id:i,g,name,style,items:it.map(byName),text,photo:'img/outfit-'+(i+1)+'.jpg'}));
+
+/* ========== ENGINE ========== */
+const AV={'black|brown':60,'black|navy':70};
+const harm=(a,b)=>{if(a===b)return[82,'Monochromatic'];const k=[a,b].sort().join('|');if(AV[k])return[AV[k],'Tricky Neutrals'];const nA=N.has(a),nB=N.has(b);if(nA&&nB)return[88,'Neutral'];if(nA||nB)return[90,'Neutral + Color'];
+ let d=Math.abs(CM[a].h-CM[b].h);d=d>180?360-d:d;if(d<=40)return[86,'Analogous'];if(d>=135)return[76,'Complementary'];return[42,'Clashing']};
+const contrast=(a,b)=>{const dl=Math.abs(CM[a].l-CM[b].l);if(dl<8)return a===b?60:35;if(dl<20)return 65;return dl<=70?100:85};
+const REASON={Monochromatic:'Satu warna dengan gradasi berbeda: rapi dan elegan.',Neutral:'Kombinasi netral: aman dan mudah dipadukan.','Neutral + Color':'Netral menyeimbangkan warna bold sehingga warna utama tetap jadi fokus.',Analogous:'Warna bertetangga di color wheel: terlihat selaras dan tenang.',Complementary:'Warna berseberangan di color wheel: kontras kuat, pakai satu sebagai aksen.','Tricky Neutrals':'Dua netral gelap yang berdekatan: aman tetapi kurang tegas. Hitam dengan cokelat sebaiknya dihindari kecuali sengaja.',Clashing:'Dua warna kuat saling bersaing. Pakai hanya jika sengaja ingin tampil berani.'};
+function pair(a,b){const[h,type]=harm(a,b),c=contrast(a,b),bold=[a,b].filter(x=>!N.has(x)).length,bal=[90,100,35][bold];
+ return{score:Math.round(.5*h+.3*c+.2*bal),type,reason:REASON[type]+(c<70?' Kontras rendah, tambahkan beda terang-gelap.':'')}}
+function outfitScore(o){const[t,b,s,a,h]=o.map(i=>i.color);let w=0,hs=0;[[t,b,3],[b,s,2],[t,s,2],[a,t,1],[a,b,1],...(h?[[h,t,3],[h,b,1]]:[])].forEach(([x,y,k])=>{hs+=harm(x,y)[0]*k;w+=k});
+ const H=hs/w,C=(contrast(t,b)*.6+contrast(b,s)*.4)*(h?.8:1)+(h?contrast(h,t)*.2:0),bold=[t,b,s,h].filter(c=>c&&!N.has(c)).length,B=[100,100,65,30,30][bold];
+ const cnt={};o.forEach(i=>i.styles.forEach(x=>cnt[x]=(cnt[x]||0)+1));const S=[0,35,60,85,100,100][Math.max(...Object.values(cnt))];
+ return{total:Math.round(.4*H+.25*C+.2*B+.15*S),parts:[['Color harmony',H,40],['Contrast',C,25],['Neutral balance',B,20],['Style match',S,15]].map(([n,v,w])=>[n,Math.round(v),w])}}
+function suggest(sel,cur,pool=ITEMS){let best=null;sel.forEach((_,k)=>pool.filter(i=>i.cat===CATS[k]&&i.id!==sel[k].id).forEach(it=>{const n=[...sel];n[k]=it;const sc=outfitScore(n).total;if(sc>cur&&(!best||sc>best.sc))best={k,it,sc}}));return best}
+const verdict=s=>s>=85?'Excellent match':s>=70?'Good match':s>=55?'Fair, needs a tweak':'Needs work';
+let PRELOAD=null;
+function fitOf(it,sel){const o=sel.map(i=>i===null?null:ITEMS[i]).filter((x,k)=>x&&CATS[k]!==it.cat);if(!o.length)return null;return Math.round(o.reduce((a,x)=>a+pair(it.color,x.color).score,0)/o.length)}
+
+/* ========== UI PARTS ========== */
+const Fig=({t='#d8d2c4',b='#b9b3a5',s='#8d887c',a='#e4dfd3',w=130})=>html`<svg viewBox="0 0 120 210" width=${w} role="img" aria-label="Outfit preview" style=${{maxWidth:'100%'}}>
+<circle cx="60" cy="22" r="15" fill="#E2C3A2"/><rect x="54" y="34" width="12" height="10" fill="#E2C3A2"/>
+<path d="M38 44H82L102 60 96 102 84 98V114H36V98L24 102 18 60Z" fill=${t} stroke="#0002"/>
+<path d="M36 114H84L88 184H66L60 134 54 184H32Z" fill=${b} stroke="#0002"/>
+<path d="M32 184H54V194Q54 200 46 200H26Q22 200 24 195Z" fill=${s} stroke="#0002"/>
+<path d="M66 184H88L96 195Q98 200 94 200H74Q66 200 66 194Z" fill=${s} stroke="#0002"/>
+<circle cx="21" cy="101" r="5.5" fill=${a} stroke="#0004"/></svg>`;
+const Tile=({cat,hex})=>html`<svg viewBox="0 0 80 80" width="72" aria-hidden="true">${cat==='tops'?html`<path d="M26 14L12 24l6 12 6-3v33h32V33l6 3 6-12L54 14q-6 8-14 8t-14-8Z" fill=${hex} stroke="#0003"/>`:cat==='bottoms'?html`<path d="M22 10H58L62 70H46L40 30 34 70H18Z" fill=${hex} stroke="#0003"/>`:cat==='shoes'?html`<path d="M10 50V32h14l8 10 24 6q14 3 14 12v4H10Z" fill=${hex} stroke="#0003"/>`:cat==='bag'?html`<path d="M26 34Q26 14 40 14T54 34" fill="none" stroke="#0006" stroke-width="3"/><rect x="16" y="32" width="48" height="34" rx="6" fill=${hex} stroke="#0003"/>`:cat==='hijab'?html`<path d="M40 8C24 8 20 24 22 38L12 70H68L58 38C60 24 56 8 40 8Z" fill=${hex} stroke="#0003"/><ellipse cx="40" cy="34" rx="9" ry="11" fill="#E2C3A2"/>`:html`<circle cx="40" cy="40" r="20" fill=${hex} stroke="#0003"/><circle cx="40" cy="40" r="12" fill="none" stroke="#0003"/>`}</svg>`;
+const Dot=({id,size=18})=>html`<span title=${CM[id].name} style=${{width:size,height:size,background:CM[id].hex,display:'inline-block',borderRadius:'50%',border:'1px solid #0003'}}></span>`;
+const figOf=items=>{const g=i=>items[i]?CM[items[i].color].hex:undefined;return{t:g(0),b:g(1),s:g(2),a:g(3),h:g(4)}};
+const MC=React.createContext(['men',()=>{}]);const useMode=()=>React.useContext(MC)[0];
+const ofs=m=>OUTFITS.filter(o=>o.g===(m==='men'?'m':m==='women'?'f':'h'));
+const FigW=({t='#d8d2c4',b='#b9b3a5',s='#8d887c',a='#e4dfd3',h,hj,w=130})=>html`<svg viewBox="0 0 120 210" width=${w} role="img" aria-label="Outfit preview" style=${{maxWidth:'100%'}}>
+${hj?html`<path d="M60 3C42 3 36 18 37 34L26 66H94L83 34C84 18 78 3 60 3Z" fill=${h||'#d8d2c4'} stroke="#0002"/>`:html`<path d="M42 24Q42 4 60 4T78 24V46H42Z" fill="#3b2a20"/>`}
+<ellipse cx="60" cy="27" rx="11" ry="13" fill="#E2C3A2"/>
+<path d="M42 58H78L98 74 94 106 84 102V118H36V102L26 106 22 74Z" fill=${t} stroke="#0002"/>
+<path d="M36 118H84L94 186H63L60 150 57 186H26Z" fill=${b} stroke="#0002"/>
+<path d="M28 186H55V196Q55 201 48 201H24Q21 201 23 196Z" fill=${s} stroke="#0002"/><path d="M65 186H92L97 196Q99 201 96 201H72Q65 201 65 196Z" fill=${s} stroke="#0002"/>
+<path d="M96 104Q100 96 108 100" fill="none" stroke="#0004"/><rect x="94" y="104" width="22" height="18" rx="3" fill=${a} stroke="#0004"/></svg>`;
+const Fx=p=>{const m=useMode();return m==='men'?html`<${Fig} ...${p}/>`:html`<${FigW} ...${p} hj=${m==='hijab'}/>`};
+const Badge=({n})=>html`<span class="font-bold text-sm px-2.5 py-1 rounded-full" style=${{background:n>=85?'#1f6b3a':n>=70?'#8a6d1d':'#9b2c2c',color:'#fff'}}>${n}/100</span>`;
+const Wrap=({children})=>html`<main class="max-w-6xl mx-auto px-4 sm:px-5 py-8 md:py-12">${children}</main>`;
+const Head=({k,t,d})=>html`<header class="mb-8"><p class="text-xs tracking-[.25em] uppercase text-stone-500 mb-2">${k}</p><h1 class="text-3xl sm:text-4xl md:text-5xl">${t}</h1><p class="mt-3 text-stone-600 max-w-2xl">${d}</p></header>`;
+const Disclaimer=()=>html`<p class="text-xs text-stone-500 mt-6">Skor adalah panduan styling berbasis teori warna, bukan aturan mutlak fashion. Selera pribadi dan kepercayaan diri tetap yang utama.</p>`;
+const Photo=({src,alt,fb})=>{const[bad,setBad]=useState(!src);return bad?fb:html`<img src=${src} alt=${alt} loading="lazy" onError=${()=>setBad(true)} class="w-full h-full object-cover"/>`};
+function OutfitCard({o}){const cols=[...new Set(o.items.map(i=>i.color))];return html`<article class="card overflow-hidden flex flex-col">
+<div class="ph"><${Photo} src=${o.photo} alt=${o.name+': '+o.items.map(i=>i.name).join(', ')} fb=${html`<${Fx} ...${figOf(o.items)} w=${150}/>`}/></div>
+<div class="p-5 flex-1 flex flex-col gap-2"><div class="flex justify-between items-start gap-2"><h3 class="text-xl">${o.name}</h3><span class="chip" aria-pressed="false" style=${{cursor:'default'}}>${SL[o.style]}</span></div>
+<ul class="text-sm text-stone-700 list-disc ml-4">${o.items.map(i=>html`<li key=${i.id}>${i.name}${i.mat?' ('+i.mat+')':''}</li>`)}</ul>
+<div class="flex h-2 rounded overflow-hidden border border-stone-200" aria-label=${'Colors: '+cols.map(c=>CM[c].name).join(', ')}>${o.items.map(i=>html`<div key=${i.id} class="flex-1" style=${{background:CM[i.color].hex}}></div>`)}</div>
+<p class="text-sm text-stone-600 flex-1">${o.text}</p><div class="flex items-center justify-between pt-2"><${Badge} n=${outfitScore(o.items).total}/><button class="btn btn-line" style=${{padding:'.45rem 1rem'}} onClick=${()=>{PRELOAD=o.items.map(i=>i.id);location.hash='builder'}}>Try in Builder</button></div></div></article>`}
+
+/* ========== PAGES ========== */
+function Home(){const[tc,setTc]=useState('red');const mode=useMode();const q=useMemo(()=>MAIN.filter(c=>c!==tc).map(c=>({c,...pair(tc,c)})).sort((a,b)=>b.score-a.score).slice(0,3),[tc]);
+ const combos=[['red','black'],['navy','beige'],['olive','cream'],['burgundy','grey'],['blue','white'],['brown','cream']];
+ const dm=ofs(mode)[0].items;const ds=outfitScore(dm);
+ return html`<div>
+<section style=${{background:'var(--sand)'}}><div class="max-w-6xl mx-auto px-5 py-14 md:py-20 grid md:grid-cols-2 gap-10 items-center">
+<div><p class="text-xs tracking-[.25em] uppercase text-stone-500 mb-4">${mode==='men'?"Men's":mode==='women'?"Women's":'Hijab'} Outfit Styling Assistant</p><h1 class="text-4xl sm:text-5xl md:text-7xl leading-[1.05]">Find Your Perfect Outfit</h1>
+<p class="mt-5 text-lg text-stone-700 max-w-md">Bingung memadukan warna? Pilih satu warna pakaian dan FITMATCH menunjukkan bawahan, sepatu, dan aksesoris yang cocok, lengkap dengan alasannya.</p>
+<div class="mt-8 flex gap-3 flex-wrap"><a href="#match" class="btn btn-dark">Start Matching</a><a href="#inspo" class="btn btn-line">Explore Outfits</a></div></div>
+<div class="flex justify-center gap-3 md:gap-6 items-end">${[ofs(mode)[2],ofs(mode)[0],ofs(mode)[5]].map((o,i)=>html`<div key=${i} class=${i===1?'':'hidden sm:block'} style=${{marginBottom:i===1?0:28}}><${Fx} ...${figOf(o.items)} w=${i===1?150:115}/></div>`)}</div></div></section>
+<${Wrap}>
+<section class="mb-16"><div class="flex justify-between items-end mb-6"><h2 class="text-3xl">Featured Outfits</h2><a href="#inspo" class="text-sm underline">See all</a></div><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">${[ofs(mode)[0],ofs(mode)[3],ofs(mode)[5]].map(o=>html`<${OutfitCard} key=${o.id} o=${o}/>`)}</div></section>
+<section class="grid md:grid-cols-2 gap-6 mb-16">
+<div class="card p-6"><p class="text-xs tracking-widest uppercase text-stone-500">Color Matching</p><h2 class="text-2xl mb-3">Pilih warna atasan</h2>
+<div class="flex flex-wrap gap-2 mb-4" role="group" aria-label="Top color">${MAIN.map(c=>html`<button key=${c} aria-label=${CM[c].name} aria-pressed=${tc===c} onClick=${()=>setTc(c)} style=${{width:30,height:30,borderRadius:'50%',background:CM[c].hex,border:tc===c?'3px solid #141414':'1px solid #0003'}}></button>`)}</div>
+<ul class="space-y-2">${q.map(r=>html`<li key=${r.c} class="flex items-center gap-3"><${Dot} id=${r.c} size=${22}/><span class="font-medium w-20">${CM[r.c].name}</span><span class="text-sm text-stone-600 flex-1">${r.type}</span><${Badge} n=${r.score}/></li>`)}</ul>
+<a href=${'#match'} class="btn btn-dark mt-5">Open Color Matching</a></div>
+<div class="card p-6 flex gap-5 items-center"><${Fx} ...${figOf(dm)} w=${90}/><div><p class="text-xs tracking-widest uppercase text-stone-500">Outfit Builder</p><h2 class="text-2xl mb-2">Racik outfit sendiri</h2><p class="text-sm text-stone-600 mb-3">Contoh: ${dm.map(i=>i.name).join(', ')}.</p><${Badge} n=${ds.total}/><div><a href="#builder" class="btn btn-dark mt-4">Open Builder</a></div></div></div></section>
+<section class="mb-6"><h2 class="text-3xl mb-6">Popular Color Combinations</h2><div class="grid grid-cols-2 md:grid-cols-3 gap-4">${combos.map(([a,b])=>{const p=pair(a,b);return html`<div key=${a+b} class="card p-4"><div class="flex h-14 rounded-lg overflow-hidden border border-stone-200 mb-3"><div style=${{background:CM[a].hex}} class="flex-1"></div><div style=${{background:CM[b].hex}} class="flex-1"></div></div><div class="flex justify-between items-center"><span class="font-medium text-sm">${CM[a].name} + ${CM[b].name}</span><${Badge} n=${p.score}/></div><p class="text-xs text-stone-500 mt-1">${p.type}</p></div>`})}</div></section>
+<//></div>`}
+
+function Match(){const[top,setTop]=useState('red');const[pick,setPick]=useState(null);const[shoe,setShoe]=useState(null);const mode=useMode();
+ const bottoms=useMemo(()=>MAIN.filter(c=>c!==top).map(c=>({c,...pair(top,c)})).sort((a,b)=>b.score-a.score).slice(0,6),[top]);
+ const bot=pick&&bottoms.find(x=>x.c===pick)?pick:bottoms[0].c;
+ const rank=(list,ref)=>list.map(c=>({c,score:Math.round(ref.reduce((a,x)=>a+pair(x,c).score,0)/ref.length)})).sort((a,b)=>b.score-a.score);
+ const shoes=rank(['black','white','brown','tan','beige','grey','navy'],[top,bot]);const sh=shoe||shoes[0].c;const accs=rank(mode==='men'?['silver','gold','black','brown','tan']:['black','beige','brown','cream','burgundy','tan'],[top,bot,sh]);const hij=rank(['black','cream','white','pink','navy','sage','mocha','burgundy','grey','lilac'],[top,bot]);
+ return html`<${Wrap}><${Head} k="Color Matching" t="Mulai dari warna atasan" d="Pilih warna atasan. Rekomendasi dihitung dari harmoni warna, kontras, dan keseimbangan netral. Klik kartu bawahan untuk melihat sepatu dan aksesoris yang menyesuaikan."/>
+<div class="flex flex-wrap gap-3 mb-8" role="group" aria-label="Top color">${MAIN.map(c=>html`<button key=${c} onClick=${()=>{setTop(c);setPick(null);setShoe(null)}} aria-pressed=${top===c} class="flex items-center gap-2 chip" style=${{padding:'.35rem .8rem .35rem .4rem'}}><${Dot} id=${c} size=${22}/>${CM[c].name}</button>`)}</div>
+<h2 class="text-2xl mb-4">Bawahan untuk ${CM[top].name} top</h2>
+<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-12">${bottoms.map(r=>{const s=sh,a=accs[0].c;const sel=r.c===bot;return html`<button key=${r.c} onClick=${()=>{setPick(r.c);setShoe(null)}} aria-pressed=${sel} class="card p-5 text-left flex gap-4" style=${{borderColor:sel?'#141414':'',borderWidth:sel?2:1}}>
+<${Fx} t=${CM[top].hex} b=${CM[r.c].hex} s=${CM[s].hex} a=${CM[a].hex} h=${CM[hij[0].c].hex} w=${70}/><div class="flex-1"><div class="flex justify-between items-center mb-1"><span class="flex items-center gap-2 font-semibold"><${Dot} id=${r.c}/>${CM[r.c].name}</span><${Badge} n=${r.score}/></div><p class="text-xs uppercase tracking-wider text-stone-500 mb-1">${r.type}</p><p class="text-sm text-stone-600">${r.reason}</p></div></button>`})}</div>
+<div class="grid md:grid-cols-2 gap-8">${mode==='hijab'&&html`<div class="md:col-span-2"><h2 class="text-2xl mb-4">Hijab</h2><div class="grid sm:grid-cols-2 gap-3">${hij.slice(0,4).map(r=>html`<div key=${r.c} class="card p-4 flex items-center gap-3"><${Dot} id=${r.c} size=${24}/><div class="flex-1"><div class="font-medium">${CM[r.c].name} hijab</div><div class="text-xs text-stone-500">${pair(top,r.c).reason}</div></div><${Badge} n=${r.score}/></div>`)}</div></div>`}<div><h2 class="text-2xl mb-4">Sepatu <span class="text-sm text-stone-500">(klik untuk memilih)</span></h2><div class="space-y-3">${shoes.slice(0,5).map(r=>html`<button key=${r.c} onClick=${()=>setShoe(r.c)} aria-pressed=${sh===r.c} class="card p-4 flex items-center gap-3 text-left w-full" style=${{borderColor:sh===r.c?'#141414':'',borderWidth:sh===r.c?2:1}}><${Dot} id=${r.c} size=${24}/><div class="flex-1"><div class="font-medium">${CM[r.c].name} shoes</div><div class="text-xs text-stone-500">${pair(bot,r.c).reason}</div></div><${Badge} n=${r.score}/></button>`)}</div></div>
+<div><h2 class="text-2xl mb-4">${mode==='men'?'Aksesoris':'Tas'}</h2><div class="space-y-3">${accs.slice(0,4).map(r=>html`<div key=${r.c} class="card p-4 flex items-center gap-3"><${Dot} id=${r.c} size=${24}/><div class="flex-1"><div class="font-medium">${CM[r.c].name} ${mode!=='men'?'bag':['silver','gold'].includes(r.c)?'watch':'belt'}</div><div class="text-xs text-stone-500">${pair(sh,r.c).reason}</div></div><${Badge} n=${r.score}/></div>`)}</div></div></div>
+<section class="mt-14"><h2 class="text-2xl mb-1">Elegant Palettes</h2><p class="text-sm text-stone-600 mb-5">Paduan warna yang tampil elegan dan tidak norak: maksimal tiga warna, dominan netral, satu aksen. Klik untuk memakainya sebagai dasar rekomendasi.</p><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${EP.map(([n,cs,d])=>{const sc=Math.round((pair(cs[0],cs[1]).score+pair(cs[1],cs[2]).score+pair(cs[0],cs[2]).score)/3);return html`<button key=${n} onClick=${()=>{setTop(cs[0]);setPick(cs[1]);setShoe(null);window.scrollTo({top:0,behavior:'smooth'})}} class="card p-4 text-left"><div class="flex h-12 rounded-lg overflow-hidden border border-stone-200 mb-3">${cs.map(c=>html`<div key=${c} class="flex-1" style=${{background:CM[c].hex}}></div>`)}</div><div class="flex justify-between items-center"><span class="font-semibold">${n}</span><${Badge} n=${sc}/></div><p class="text-xs text-stone-500 mt-1">${cs.map(c=>CM[c].name).join(' + ')}</p><p class="text-sm text-stone-600 mt-2">${d}</p></button>`})}</div></section>
+<${Disclaimer}/><//>`}
+
+function Builder(){const mode=useMode(),n=mode==='hijab'?5:4,pool=ITEMS.filter(i=>mode==='men'?i.g!=='f':i.g!=='m');const[sel,setSel]=useState(()=>{const p=PRELOAD;PRELOAD=null;return Array.from({length:5},(_,i)=>p&&p[i]!==undefined?p[i]:null)});const full=sel.slice(0,n).every(x=>x!==null);const items=sel.slice(0,n).map(i=>i===null?null:ITEMS[i]);
+ const res=full?outfitScore(items):null;const sg=full&&res.total<90?suggest(items,res.total,pool):null;
+ const f=figOf(items);
+ const tb=full?pair(items[0].color,items[1].color):null;
+ return html`<${Wrap}><${Head} k="Outfit Builder" t="Racik outfitmu" d="Pilih satu item dari tiap kategori. Skor dihitung dengan bobot: harmoni warna 40%, kontras 25%, keseimbangan netral 20%, kecocokan gaya 15%. Angka kecil di tiap pilihan menunjukkan kecocokannya dengan item yang sudah kamu pilih."/>
+<div class="grid lg:grid-cols-[1fr_340px] gap-8"><div class="space-y-7">${CATS.slice(0,n).map((c,k)=>html`<section key=${c}><h2 class="text-xl mb-3">${k+1}. ${c==='acc'&&mode!=='men'?'Bags & Accessories':CATN[c]}</h2><div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${pool.filter(i=>i.cat===c).map(i=>html`<button key=${i.id} aria-pressed=${sel[k]===i.id} onClick=${()=>setSel(s=>s.map((v,j)=>j===k?i.id:v))} class="card p-3 flex items-center gap-2 text-left text-sm" style=${{borderColor:sel[k]===i.id?'#141414':'',borderWidth:sel[k]===i.id?2:1}}><${Dot} id=${i.color} size=${20}/><span class="flex-1">${i.name}${i.mat&&html`<span class="block text-[11px] text-stone-500">${i.mat}</span>`}</span>${(()=>{const f=fitOf(i,sel);return f===null?null:html`<span class="text-[11px] font-bold" style=${{color:f>=85?'#1f6b3a':f>=70?'#8a6d1d':'#9b2c2c'}}>${f}</span>`})()}</button>`)}</div></section>`)}</div>
+<aside id="result" class="lg:sticky lg:top-20 self-start card p-5"><div class="flex justify-center py-3 rounded-xl mb-4" style=${{background:'var(--sand)'}}><${Fx} ...${f} w=${120}/></div>
+${full?html`<div class="flex items-center justify-between mb-1"><h3 class="text-xl">${verdict(res.total)}</h3><${Badge} n=${res.total}/></div>
+<ul class="text-sm mb-3 list-disc ml-4">${items.map(i=>html`<li key=${i.id}>${i.name}${i.mat?' ('+i.mat+')':''}</li>`)}</ul>
+<div class="space-y-2 mb-3">${res.parts.map(([n,v,w])=>html`<div key=${n}><div class="flex justify-between text-xs"><span>${n} (${w}%)</span><span>${v}</span></div><div class="h-1.5 bg-stone-200 rounded"><div class="h-1.5 bg-stone-900 rounded" style=${{width:v+'%'}}></div></div></div>`)}</div>
+<p class="text-sm text-stone-700 mb-2"><b>${CM[items[0].color].name} + ${CM[items[1].color].name}:</b> ${tb.reason}</p>
+<p class="text-sm text-stone-600 mb-2">${(()=>{const p=[...res.parts].sort((a,b)=>b[1]-a[1]);return 'Terkuat: '+p[0][0]+'. Perlu perhatian: '+p[3][0]+' ('+p[3][1]+').'})()}</p>${sg?html`<p class="text-sm p-3 rounded-lg" style=${{background:'var(--sand)'}}><b>Saran:</b> ganti ${CATN[CATS[sg.k]].toLowerCase()} dengan <b>${sg.it.name}</b> untuk naik ke ${sg.sc}/100.</p>`:html`<p class="text-sm p-3 rounded-lg" style=${{background:'var(--sand)'}}>Kombinasi ini sudah sangat solid. Tidak ada perbaikan penting.</p>`}`
+:html`<p class="text-sm text-stone-600">Pilih item di semua kategori untuk melihat skor dan analisis. (${sel.slice(0,n).filter(x=>x!==null).length}/${n})</p>`}
+<button class="btn btn-line w-full mt-4 text-center" onClick=${()=>setSel([null,null,null,null,null])}>Reset Outfit</button><${Disclaimer}/></aside></div>${sel.some(x=>x!==null)&&html`<div class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-stone-300 px-5 pt-3 flex items-center justify-between" style=${{paddingBottom:'calc(.75rem + env(safe-area-inset-bottom,0px))'}}><span class="text-sm">${sel.slice(0,n).filter(x=>x!==null).length}/${n} dipilih${full?' · '+res.total+'/100':''}</span><button class="btn btn-dark" style=${{padding:'.5rem 1.1rem'}} onClick=${()=>document.getElementById('result').scrollIntoView({behavior:'smooth'})}>View result</button></div>`}<div class="lg:hidden h-14"></div><//>`}
+
+function Inspo(){const[st,setSt]=useState('all');const mode=useMode();const[co,setCo]=useState('all');const[load,setLoad]=useState(true);useEffect(()=>{const t=setTimeout(()=>setLoad(false),350);return()=>clearTimeout(t)},[]);
+ const list=ofs(mode).filter(o=>(st==='all'||o.style===st)&&(co==='all'||o.items.some(i=>i.color===co)));
+ return html`<${Wrap}><${Head} k="Outfit Inspiration" t="Inspirasi outfit" d="Filter berdasarkan gaya dan warna untuk menemukan kombinasi yang cocok dengan acaramu."/>
+<div class="flex flex-wrap gap-2 mb-3" role="group" aria-label="Style filter"><button class="chip" aria-pressed=${st==='all'} onClick=${()=>setSt('all')}>All styles</button>${Object.entries(SL).map(([k,v])=>html`<button key=${k} class="chip" aria-pressed=${st===k} onClick=${()=>setSt(k)}>${v}</button>`)}</div>
+<div class="flex flex-wrap gap-2 mb-8" role="group" aria-label="Color filter"><button class="chip" aria-pressed=${co==='all'} onClick=${()=>setCo('all')}>All colors</button>${MAIN.map(c=>html`<button key=${c} class="chip flex items-center gap-1.5" aria-pressed=${co===c} onClick=${()=>setCo(c)}><${Dot} id=${c} size=${12}/>${CM[c].name}</button>`)}</div>
+${load?html`<p class="text-stone-500" role="status">Loading outfits…</p>`:list.length?html`<div><p class="text-sm text-stone-500 mb-4" role="status">${list.length} outfit${list.length>1?'s':''} found</p><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">${list.map(o=>html`<${OutfitCard} key=${o.id} o=${o}/>`)}</div></div>`
+:html`<div class="card p-10 text-center"><p class="mb-4">Belum ada outfit untuk filter ini.</p><button class="btn btn-dark" onClick=${()=>{setSt('all');setCo('all')}}>Clear filters</button></div>`}<//>`}
+
+function Cats(){const[c,setC]=useState('tops');const mode=useMode(),pool=ITEMS.filter(i=>mode==='men'?i.g!=='f':i.g!=='m');
+ return html`<${Wrap}><${Head} k="Categories" t="Katalog item" d="Panduan item pakaian dan warnanya. FITMATCH adalah panduan styling, bukan toko, jadi tidak ada checkout."/>
+<div class="flex gap-2 mb-8 flex-wrap" role="tablist">${CATS.slice(0,mode==='hijab'?5:4).map(k=>html`<button key=${k} role="tab" class="chip" aria-pressed=${c===k} onClick=${()=>setC(k)}>${CATN[k]}</button>`)}</div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">${pool.filter(i=>i.cat===c).map(i=>html`<article key=${i.id} class="card overflow-hidden"><div class="flex justify-center py-5" style=${{background:'var(--sand)'}}><${Tile} cat=${i.cat==='acc'&&/Bag|Backpack/.test(i.name)?'bag':i.cat} hex=${CM[i.color].hex}/></div><div class="p-4"><h3 class="text-base">${i.name}</h3>${i.mat&&html`<p class="text-xs text-stone-600 mb-0.5">${i.mat}</p>`}<p class="text-xs text-stone-500 mb-2 flex items-center gap-1.5">${CATN[i.cat]} · <${Dot} id=${i.color} size=${10}/>${CM[i.color].name}</p><div class="flex flex-wrap gap-1">${i.styles.map(s=>html`<span key=${s} class="text-[11px] px-2 py-0.5 rounded-full bg-stone-100">${SL[s]}</span>`)}</div></div></article>`)}</div><//>`}
+
+const GUIDE=[
+['Dasar teori warna','Color wheel menyusun warna dalam lingkaran. Warna bertetangga (analogous) terlihat selaras, warna berseberangan (complementary) terlihat kontras dan berani, dan satu warna dengan gradasi berbeda (monochromatic) terlihat rapi. FITMATCH memakai tiga hubungan ini sebagai dasar skor harmoni.'],
+['Cara memadukan warna outfit','Pakai aturan 60-30-10: 60% warna dasar (biasanya bawahan atau luaran), 30% warna kedua (atasan), 10% aksen (sepatu atau aksesoris). Batasi maksimal dua warna bold dalam satu outfit.'],
+['Memilih warna netral','Hitam, putih, abu-abu, navy, krem, beige, dan cokelat adalah netral. Mereka cocok dengan hampir semua warna. Pemula bisa mulai dari kombinasi netral saja, lalu tambahkan satu warna kuat.'],
+['Menggunakan warna bold','Satu warna bold per outfit sudah cukup. Seimbangkan dengan bawahan dan sepatu netral. Merah, burgundy, atau biru terang paling mudah bila dipasangkan dengan hitam, abu-abu, atau navy.'],
+['Sepatu dan celana','Sepatu putih cocok dengan hampir semua celana. Sepatu hitam menyatu dengan celana gelap. Loafers atau boots cokelat cocok dengan navy, beige, dan olive. Hindari sepatu yang warnanya hampir sama tetapi tidak persis dengan celana.'],
+['Memilih aksesoris','Samakan warna logam: jam perak dengan sepatu putih atau abu-abu, jam emas dengan cokelat dan krem. Warna ikat pinggang sebaiknya senada dengan sepatu. Kacamata hitam cocok untuk gaya street dan casual.'],
+['Berdasarkan acara','Kantor: kemeja biru atau krem, celana navy atau abu-abu, loafers. Formal: hitam, putih, atau navy dengan sepatu formal. Nongkrong: kaos polos, jeans, sneakers putih. Kencan: sweater burgundy atau beige dengan celana gelap yang rapi.'],
+['Hijab dan tas','Untuk hijab, pilih warna yang senada dengan atasan (monokromatik) atau netral yang kontras seperti krem, putih, dan hitam. Hindari tiga warna bold sekaligus. Untuk tas, samakan dengan warna sepatu atau ambil salah satu warna outfit. Tas netral (hitam, beige, cokelat) paling serbaguna.'],
+['Tampil elegan tanpa norak','Ciri elegan: maksimal tiga warna, dominan netral, dan satu aksen. Pilih warna yang sedikit redup (burgundy, navy, olive, mocha) dibanding warna neon. Pakai bahan matte atau bertekstur halus. Hindari motif ramai bersama warna kuat. Lihat Elegant Palettes di halaman Color Matching.'],
+['Memilih bahan','Katun: adem dan nyaman untuk harian. Denim: kasual dan tahan lama. Linen: sejuk tapi mudah kusut. Wol dan crepe: jatuh rapi untuk acara formal. Satin: berkilau halus, cocok untuk acara malam. Rajut: hangat dan lembut. Padukan bahan yang tingkat formalnya sama, misalnya hindari satin dengan denim.']];
+function Guide(){return html`<${Wrap}><${Head} k="Style Guide" t="Belajar berpakaian dari nol" d="Panduan singkat dan mudah dipahami untuk pemula."/>
+<div class="space-y-3 max-w-3xl">${GUIDE.map(([t,b],i)=>html`<details key=${t} class="card p-5" open=${i===0}><summary class="serif text-xl">${t}</summary><p class="mt-3 text-stone-700 leading-relaxed">${b}</p></details>`)}</div>
+<div class="mt-8"><a href="#match" class="btn btn-dark">Try Color Matching</a></div><${Disclaimer}/><//>`}
+
+/* ========== APP ========== */
+const NAV=[['home','Home'],['match','Color Matching'],['builder','Outfit Builder'],['inspo','Outfit Inspiration'],['categories','Categories'],['guide','Style Guide']];
+const PAGES={home:Home,match:Match,builder:Builder,inspo:Inspo,categories:Cats,guide:Guide};
+function App(){const get=()=>{const h=location.hash.slice(1);return PAGES[h]?h:'home'};const[r,setR]=useState(get);const[open,setOpen]=useState(false);const[mode,setModeS]=useState(()=>{try{const v=localStorage.getItem('fm-mode');return['men','women','hijab'].includes(v)?v:'men'}catch(e){return'men'}});const setMode=m=>{setModeS(m);try{localStorage.setItem('fm-mode',m)}catch(e){}};
+ useEffect(()=>{const f=()=>{setR(get());setOpen(false);window.scrollTo(0,0)};addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[]);
+ const P=PAGES[r];
+ return html`<${MC.Provider} value=${[mode,setMode]}><div><header class="border-b border-stone-300 bg-[#FAF6EE] sticky top-0 z-20"><div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
+<a href="#home" class="serif text-2xl font-bold tracking-[.12em]" aria-label="FITMATCH home">FITMATCH</a>
+<nav class="hidden lg:flex gap-6 text-sm" aria-label="Main">${NAV.map(([k,l])=>html`<a key=${k} href=${'#'+k} aria-current=${r===k?'page':undefined} class=${r===k?'font-bold underline underline-offset-8':'text-stone-600 hover:text-black'}>${l}</a>`)}</nav>
+<button class="lg:hidden chip" aria-expanded=${open} onClick=${()=>setOpen(!open)}>${open?'Close':'Menu'}</button></div>
+${open&&html`<nav class="lg:hidden border-t border-stone-300 px-5 py-1 flex flex-col" aria-label="Mobile">${NAV.map(([k,l])=>html`<a key=${k} href=${'#'+k} class=${'py-3 border-b border-stone-200 last:border-0 '+(r===k?'font-bold':'')}>${l}</a>`)}</nav>`}</header>
+<div class="max-w-6xl mx-auto px-4 sm:px-5 pt-4 flex items-center gap-2 flex-wrap text-sm" role="group" aria-label="Style for"><span class="text-stone-500">Style for</span>${[['men','Men'],['women','Women'],['hijab','Hijab']].map(([k,l])=>html`<button key=${k} class="chip" aria-pressed=${mode===k} onClick=${()=>setMode(k)}>${l}</button>`)}</div><${P} key=${r+mode}/>
+<footer class="mt-10 bg-[#141414] text-stone-300"><div class="max-w-6xl mx-auto px-5 py-10 grid md:grid-cols-3 gap-8 text-sm"><div><p class="serif text-xl text-white tracking-[.12em]">FITMATCH</p><p class="mt-2">Dress Better. Match Smarter.</p></div>
+<div class="flex flex-col gap-1.5">${NAV.map(([k,l])=>html`<a key=${k} href=${'#'+k} class="hover:text-white">${l}</a>`)}</div>
+<p class="text-stone-400">FITMATCH adalah panduan styling, bukan marketplace. Skor kecocokan hanyalah acuan berbasis teori warna, bukan aturan mutlak.</p></div></footer></div><//>`}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+</script>
+</body>
+</html>
